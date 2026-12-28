@@ -195,6 +195,7 @@ public static class Theme
     public static Color HomeBar, ScreenEdge, VerText, BetaBg, IslandText, BadgeOffFill;
     public static Color GearActiveFill, GearIcon;
     public static Color FailBg, FailBtn;
+    public static Color ToastOkBg, ToastOkText, ToastBadBg, ToastBadText;
 
     static Theme() { Apply(false); }
 
@@ -225,6 +226,8 @@ public static class Theme
             BadgeOffFill = Color.FromArgb(240, 242, 246);
             GearActiveFill = Color.FromArgb(226, 233, 246); GearIcon = Color.FromArgb(126, 132, 144);
             FailBg = Color.FromArgb(253, 240, 240); FailBtn = Color.FromArgb(250, 232, 232);
+            ToastOkBg = Color.FromArgb(223, 245, 231); ToastOkText = Color.FromArgb(24, 138, 72);
+            ToastBadBg = Color.FromArgb(253, 233, 233); ToastBadText = Color.FromArgb(206, 62, 62);
         }
         else
         {
@@ -250,6 +253,8 @@ public static class Theme
             BadgeOffFill = Color.FromArgb(52, 56, 66);
             GearActiveFill = Color.FromArgb(44, 58, 86); GearIcon = Color.FromArgb(150, 156, 170);
             FailBg = Color.FromArgb(70, 38, 42); FailBtn = Color.FromArgb(92, 48, 54);
+            ToastOkBg = Color.FromArgb(30, 64, 46); ToastOkText = Color.FromArgb(118, 222, 158);
+            ToastBadBg = Color.FromArgb(78, 40, 44); ToastBadText = Color.FromArgb(255, 150, 150);
         }
     }
 
@@ -940,7 +945,7 @@ public class MainForm : Form
 
         // 버전 + BETA 배지 (타이틀 옆, 작고 연하게)
         Label ver = new Label();
-        ver.Text = "v1.0"; ver.Font = Fonts.Regular(8F); ver.ForeColor = Theme.VerText;
+        ver.Text = "v" + VERSION; ver.Font = Fonts.Regular(8F); ver.ForeColor = Theme.VerText;
         ver.AutoSize = true; ver.BackColor = BG;
         screen.Controls.Add(ver);
         Label beta = new Label();
@@ -1231,7 +1236,7 @@ public class MainForm : Form
         screen.Controls.Add(panelPresets);
 
         // 요일 예약 (전원 끄기 탭 전용) — 정한 요일·시각에 1분 예고 후 전원 끄기
-        panelSched = new Panel(); panelSched.Size = new Size(CW, 30 + 16 + 34 * 2); panelSched.BackColor = BG; panelSched.Visible = false;
+        panelSched = new Panel(); panelSched.Size = new Size(CW, 30 + 16 + 34 * 3); panelSched.BackColor = BG; panelSched.Visible = false;
         screen.Controls.Add(panelSched);
         Label lblSchedHead = new Label(); lblSchedHead.Text = "요일 예약"; lblSchedHead.Font = Fonts.Semi(10.5F); lblSchedHead.ForeColor = INK;
         lblSchedHead.Location = new Point(0, 5); lblSchedHead.AutoSize = true; lblSchedHead.BackColor = BG; panelSched.Controls.Add(lblSchedHead);
@@ -1250,7 +1255,7 @@ public class MainForm : Form
             if (k.KeyCode == Keys.Delete && si >= 0) { DelSched(si); k.SuppressKeyPress = true; }
             else if (k.KeyCode == Keys.Enter && si >= 0) { k.SuppressKeyPress = true; OpenSchedEditor(si); }
         };
-        schedCard = MakeCard(schedBox, 0, 30, CW, 16 + 34 * 2, panelSched, true);
+        schedCard = MakeCard(schedBox, 0, 30, CW, 16 + 34 * 3, panelSched, true);
         schedBox.EmptyHint = "요일 예약 없음";
         tip.SetToolTip(schedBox, "클릭: 수정 · 오른쪽 스위치: 켜기/끄기 · 우클릭: 삭제");
         schedTimer = new Timer(); schedTimer.Interval = 10000; schedTimer.Tick += SchedTick; schedTimer.Start();
@@ -1610,8 +1615,8 @@ public class MainForm : Form
         try
         {
             toastMsg = msg;
-            Color bg2 = positive ? Color.FromArgb(223, 245, 231) : Color.FromArgb(253, 233, 233);
-            toastTxt = positive ? Color.FromArgb(24, 138, 72) : Color.FromArgb(206, 62, 62);
+            Color bg2 = positive ? Theme.ToastOkBg : Theme.ToastBadBg;
+            toastTxt = positive ? Theme.ToastOkText : Theme.ToastBadText;
             if (toastP == null)
             {
                 toastP = new ScreenPanel();
@@ -2060,7 +2065,7 @@ public class MainForm : Form
             return System.IO.Path.Combine(d, "settings.txt");
         }
     }
-    private const string VERSION = "1.1.1";   // 배포 버전 (semver) — 태그 v1.0.0 과 같은 값
+    private const string VERSION = "1.1.2";   // 배포 버전 (semver) — 태그 v1.0.0 과 같은 값
     private int sigClicks = 0; private DateTime sigFirst = DateTime.MinValue;
     private string loadedFrom = null;   // 진단: 설정을 어디서 불러왔는지
     private bool saveErrShown = false;
@@ -2798,7 +2803,9 @@ public class MainForm : Form
             if (k.KeyCode == Keys.Escape) dlg.Close();
             else if (k.KeyCode == Keys.Enter) { k.SuppressKeyPress = true; doSave(null, null); }
         };
+        DimOn(this);
         try { dlg.ShowDialog(this); } catch { }
+        DimOff(this);
         try { dlg.Dispose(); } catch { }
     }
 
@@ -3714,7 +3721,10 @@ public class MainForm : Form
 
         dlg.KeyPreview = true;
         dlg.KeyDown += delegate(object s2, KeyEventArgs k) { if (k.KeyCode == Keys.Escape) dlg.Close(); };
-        try { dlg.ShowDialog(this); tb.Focus(); } catch { }
+        DimOn(this);
+        try { dlg.ShowDialog(this); } catch { }
+        DimOff(this);
+        try { tb.Focus(); } catch { }
         try { dlg.Dispose(); } catch { }
     }
 
@@ -4000,6 +4010,52 @@ public class MainForm : Form
     private Icon trayIconRef;            // GC 방지용 보관 (예전 아이콘 사라짐 버그 원인)
     private bool reallyExit = false;
     internal static string updatedFrom = null;
+
+    // ── 모달(시트·편집 창) 뒤 화면을 어둡게: 지금 화면을 찍어 어둡게 칠한 그림을 맨 위에 덮는다 ──
+    private Panel dimP; private int dimDepth = 0;
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    internal static void DimOn(Form owner)
+    {
+        MainForm m = owner as MainForm;
+        if (m == null) return;
+        m.dimDepth++;
+        if (m.dimDepth > 1 || m.dimP != null) return;
+        try
+        {
+            if (!m.Visible || m.WindowState == FormWindowState.Minimized || m.screen == null) return;
+            bool fg = true;
+            try { fg = GetForegroundWindow() == m.Handle; } catch { fg = true; }
+            if (!fg) return;                    // 다른 창이 위에 있으면 그 창이 찍히므로 건너뜀 (자동 확인 시트 등)
+            Rectangle r = m.screen.RectangleToScreen(m.screen.ClientRectangle);
+            Bitmap bmp = new Bitmap(r.Width, r.Height);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(Theme.Dark ? 110 : 60, 0, 0, 0))) g.FillRectangle(b, 0, 0, r.Width, r.Height);
+            }
+            Panel p = new Panel();
+            p.BackColor = Theme.Bg; p.BackgroundImage = bmp; p.BackgroundImageLayout = ImageLayout.None;
+            p.Bounds = m.screen.ClientRectangle;
+            m.screen.Controls.Add(p); p.BringToFront(); p.Update();
+            m.dimP = p;
+        }
+        catch { }
+    }
+    internal static void DimOff(Form owner)
+    {
+        MainForm m = owner as MainForm;
+        if (m == null) return;
+        if (m.dimDepth > 0) m.dimDepth--;
+        if (m.dimDepth > 0 || m.dimP == null) return;
+        try
+        {
+            Panel p = m.dimP; m.dimP = null;
+            Image im = p.BackgroundImage;
+            m.screen.Controls.Remove(p); p.Dispose();
+            if (im != null) im.Dispose();
+        }
+        catch { }
+    }
     private Size bodyRegionSize = Size.Empty;   // 인앱 업데이트로 막 다시 켜졌으면 이전 버전 문자열
     internal static bool startInTray = false;   // --tray 로 실행되면 창을 띄우지 않고 트레이에서 시작
     private bool allowVisible = false;
@@ -4031,6 +4087,13 @@ public class MainForm : Form
             trayMenu.Items.Add(miStop);
             trayMenu.Items.Add(new ToolStripSeparator());
             trayMenu.Items.Add(miExit);
+            trayMenu.Renderer = new ThemeMenuRenderer();      // 다크 모드에서도 흰 메뉴가 튀지 않게
+            trayMenu.ShowImageMargin = false;
+            trayMenu.Padding = new Padding(0, 4, 0, 4);
+            foreach (ToolStripItem ti in trayMenu.Items) if (!(ti is ToolStripSeparator)) ti.Padding = new Padding(6, 4, 18, 4);
+            try { trayMenu.Font = Fonts.Regular(9.5F); } catch { }
+            miExit.ForeColor = Theme.Danger;
+            trayMenu.Opening += delegate { miExit.ForeColor = Theme.Danger; };
 
             trayIconRef = this.Icon;                       // 창 아이콘 재사용
             if (trayIconRef == null) trayIconRef = SystemIcons.Application;
@@ -4476,7 +4539,7 @@ public static class Updater
             while (i < json.Length && json[i] != '"') i++;
             if (i >= json.Length) return null;
             i++;
-            StringBuilder sb = new StringBuilder();
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
             while (i < json.Length)
             {
                 char c = json[i];
@@ -4931,7 +4994,8 @@ public static class Updater
                 try { wc.DownloadFileAsync(new Uri(url), dest); }
                 catch { ok = false; try { dlg.Close(); } catch { } }
             };
-            if (owner != null && owner.Visible) dlg.ShowDialog(owner); else dlg.ShowDialog();
+            if (owner != null && owner.Visible) { MainForm.DimOn(owner); try { dlg.ShowDialog(owner); } finally { MainForm.DimOff(owner); } }
+            else dlg.ShowDialog();
         }
         catch { ok = false; }
         finally
@@ -4968,6 +5032,32 @@ public static class Updater
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// 시트 본문 — 블록을 쌓아 문서처럼 그리고, 넘치면 스크롤한다.
+/// 트레이 메뉴를 앱 테마 색으로 (그릴 때마다 Theme 을 읽으므로 테마 전환도 따라간다)
+public class ThemeMenuRenderer : ToolStripProfessionalRenderer
+{
+    protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+    { using (SolidBrush b = new SolidBrush(Theme.Card)) e.Graphics.FillRectangle(b, e.AffectedBounds); }
+    protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+    { using (Pen p = new Pen(Theme.Border)) e.Graphics.DrawRectangle(p, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1); }
+    protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+    { using (SolidBrush b = new SolidBrush(Theme.Card)) e.Graphics.FillRectangle(b, e.AffectedBounds); }
+    protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+    {
+        Rectangle r = new Rectangle(3, 1, e.Item.Width - 6, e.Item.Height - 2);
+        using (SolidBrush b = new SolidBrush(e.Item.Selected ? Theme.SegHover : Theme.Card)) e.Graphics.FillRectangle(b, r);
+    }
+    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+    {
+        if (e.Item.ForeColor != Theme.Danger) e.TextColor = Theme.Ink;
+        base.OnRenderItemText(e);
+    }
+    protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+    {
+        int y = e.Item.Height / 2;
+        using (Pen p = new Pen(Theme.Border)) e.Graphics.DrawLine(p, 8, y, e.Item.Width - 8, y);
+    }
+}
+
 public class SheetBody : ScreenPanel
 {
     private class Blk
@@ -5042,9 +5132,47 @@ public class SheetBody : ScreenPanel
         {
             using (Bitmap bmp = new Bitmap(1, 1))
             using (Graphics mg = Graphics.FromImage(bmp))
-                return TextRenderer.MeasureText(mg, t, f, new Size(w, 4000), TextFormatFlags.WordBreak).Height;
+                return TextRenderer.MeasureText(mg, t, f, new Size(w, 4000), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height;
         }
         catch { return 16; }
+    }
+
+    /// 한글이 낱자 단위로 끊기지 않도록 띄어쓰기 단위로 미리 줄을 나눈다 (한 단어가 폭보다 길 때만 글자 단위).
+    private static string WrapWords(string t, Font f, int w)
+    {
+        if (string.IsNullOrEmpty(t) || w <= 20) return t;
+        try
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            using (Bitmap bmp = new Bitmap(1, 1))
+            using (Graphics mg = Graphics.FromImage(bmp))
+            {
+                string[] paras = t.Replace("\r", "").Split('\n');
+                for (int pi = 0; pi < paras.Length; pi++)
+                {
+                    if (pi > 0) sb.Append('\n');
+                    string line = "";
+                    foreach (string word0 in paras[pi].Split(' '))
+                    {
+                        string word = word0;
+                        string cand = line.Length == 0 ? word : line + " " + word;
+                        if (TextRenderer.MeasureText(mg, cand, f, new Size(4000, 100), TextFormatFlags.NoPadding).Width <= w) { line = cand; continue; }
+                        if (line.Length > 0) { sb.Append(line).Append('\n'); line = ""; }
+                        while (word.Length > 1 && TextRenderer.MeasureText(mg, word, f, new Size(4000, 100), TextFormatFlags.NoPadding).Width > w)
+                        {
+                            int n = word.Length - 1;
+                            while (n > 1 && TextRenderer.MeasureText(mg, word.Substring(0, n), f, new Size(4000, 100), TextFormatFlags.NoPadding).Width > w) n--;
+                            sb.Append(word.Substring(0, n)).Append('\n');
+                            word = word.Substring(n);
+                        }
+                        line = word;
+                    }
+                    sb.Append(line);
+                }
+            }
+            return sb.ToString();
+        }
+        catch { return t; }
     }
 
     /// 경로는 GDI 가 공백에서만 끊으므로 역슬래시 단위로 직접 접는다.
@@ -5092,15 +5220,19 @@ public class SheetBody : ScreenPanel
                     b.H = (y == 0 ? 0 : 10) + 18;
                     break;
                 case K_TEXT:
+                    b.A = WrapWords(b.A, fBody, CW);
                     b.H = Measure(b.A, fBody, CW) + 4;
                     break;
                 case K_SUB:
+                    b.A = WrapWords(b.A, fSub, CW);
                     b.H = Measure(b.A, fSub, CW) + 3;
                     break;
                 case K_WARN:
+                    b.A = WrapWords(b.A, fSub, CW - 9);
                     b.H = Measure(b.A, fSub, CW - 9) + 6;
                     break;
                 case K_BULLET:
+                    b.A = WrapWords(b.A, fBody, CW - 14 - b.Indent * 12);
                     b.H = Measure(b.A, fBody, CW - 14 - b.Indent * 12) + 4;
                     break;
                 case K_KV:
@@ -5348,7 +5480,7 @@ public class AppSheet : Form
         bodyH = Body.Layout(400);
         int sh = by + bodyH + 12 + 46;
         ClientSize = new Size(SW, sh);
-        Body.SetBounds(PAD, by, SheetBody.CW, bodyH);
+        Body.SetBounds(PAD, by, SheetBody.CW + 10, bodyH);   // +10: 스크롤 막대가 글자를 덮지 않게
         try { Region = new Region(AppButton.Round(new Rectangle(0, 0, SW, sh), 12)); } catch { }
     }
 
@@ -5415,7 +5547,9 @@ public class AppSheet : Form
     private void Show(Form owner, bool dummy)
     {
         Place(owner);
+        MainForm.DimOn(owner);
         try { ShowDialog(owner); } catch { }
+        MainForm.DimOff(owner);
         try { Dispose(); } catch { }
     }
 

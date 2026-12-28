@@ -183,6 +183,10 @@ s.Tell(owner, "닫기");                         // 또는 s.Ask(owner, "지금 
 - **모달 유지.** 비모달로 바꾸면 `Updater.busy` 가 먼저 풀려 6시간 자동 확인이 시트를 겹쳐 쌓고, 예약 경고의 개시-시점 평가 보장도 깨진다.
 - 스크롤은 휠·드래그·키 3중화. 휠은 포커스가 없으면 안 오므로 드래그가 실질 보장선이다.
 
+- **모달 뒤 어둡게 (1.1.2)**: 메인 창 위에 모달을 띄울 땐 `MainForm.DimOn(owner)` → `ShowDialog` → `MainForm.DimOff(owner)`. 화면을 `CopyFromScreen` 으로 찍어 검게 덮은 Panel 을 `screen` 맨 위에 올린다(중첩 카운트). 알림 팝업처럼 메인 창과 상관없는 창에는 쓰지 않는다.
+- **시트 본문 줄바꿈 (1.1.2)**: `SheetBody.WrapWords` 가 띄어쓰기 단위로 미리 줄을 나눈다(한글 낱자 끊김 방지). 본문 폭은 `CW + 10` — 스크롤 막대 자리.
+- **트레이 메뉴는 `ThemeMenuRenderer`** (그릴 때 Theme 을 읽음). 새 메뉴 항목도 같은 렌더러를 쓴다.
+
 **그대로 둬야 하는 MessageBox**: 종료 확인(`DialogResult` 가 `e.Cancel` 을 정한다) · `ReportCrash`(폼·테마가 없을 때도 불린다) · "이미 실행 중"(`Application.Run` 전) · 진단 실패 폴백(시트 자체가 죽었을 때).
 
 진단 창은 **클립보드로 나가는 원문을 바꾸지 않고** 화면만 시트로 바꿨다(`FillDiagBody` 가 원문을 블록으로 옮긴다).
